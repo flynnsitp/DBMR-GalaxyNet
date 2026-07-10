@@ -1,13 +1,3 @@
-"""Training entrypoint.
-
-We will fill in:
-- config loading (yaml)
-- dataset + dataloader
-- model (backbone + wrapper)
-- loss, optimizer, scheduler
-- training loop + logging + checkpoints
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -217,7 +207,9 @@ def _update_loss_meter(
     loss_meter["sample_count"] += float(batch_size)
     loss_meter["loss_total_sum"] += float(loss_items.get("loss_total", 0.0)) * float(batch_size)
     loss_meter["loss_cls_sum"] += float(loss_items.get("loss_cls", 0.0)) * float(batch_size)
-    loss_meter["structural_weight"] = float(loss_items.get("structural_weight", loss_meter["structural_weight"]))
+    loss_meter["structural_weight"] = float(
+        loss_items.get("structural_weight", loss_meter["structural_weight"])
+    )
 
     structural_valid_count = int(loss_items.get("structural_valid_count", 0) or 0)
     loss_meter["structural_valid_count"] += float(structural_valid_count)
@@ -289,12 +281,16 @@ def _build_loss_history_row(
         "train_loss_cls": _loss_stat(train_loss_stats, "loss_cls"),
         "train_loss_structural": _loss_stat(train_loss_stats, "loss_structural"),
         "train_loss_structural_weighted": _loss_stat(train_loss_stats, "loss_structural_weighted"),
-        "train_structural_valid_count": int(round(_loss_stat(train_loss_stats, "structural_valid_count"))),
+        "train_structural_valid_count": int(
+            round(_loss_stat(train_loss_stats, "structural_valid_count"))
+        ),
         "val_loss_total": _loss_stat(val_loss_stats, "loss_total"),
         "val_loss_cls": _loss_stat(val_loss_stats, "loss_cls"),
         "val_loss_structural": _loss_stat(val_loss_stats, "loss_structural"),
         "val_loss_structural_weighted": _loss_stat(val_loss_stats, "loss_structural_weighted"),
-        "val_structural_valid_count": int(round(_loss_stat(val_loss_stats, "structural_valid_count"))),
+        "val_structural_valid_count": int(
+            round(_loss_stat(val_loss_stats, "structural_valid_count"))
+        ),
     }
 
 
@@ -1066,8 +1062,12 @@ def main():
         structural_json_path = str(getattr(structural_data_cfg, "JSON_PATH", "") or "").strip()
         targets_raw = list(getattr(structural_data_cfg, "TARGET_NAMES", []) or [])
         structural_target_names = targets_raw or None
-        structural_include_auxiliary = bool(getattr(structural_data_cfg, "INCLUDE_AUXILIARY", False))
-        structural_normalization = str(getattr(structural_data_cfg, "NORMALIZATION", "none")).strip()
+        structural_include_auxiliary = bool(
+            getattr(structural_data_cfg, "INCLUDE_AUXILIARY", False)
+        )
+        structural_normalization = str(
+            getattr(structural_data_cfg, "NORMALIZATION", "none")
+        ).strip()
 
     if structural_model_enabled and not structural_json_path:
         raise ValueError(

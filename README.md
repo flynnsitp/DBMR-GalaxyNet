@@ -1,6 +1,6 @@
 # DBMR-GalaxyNet
 
-DBMR-GalaxyNet is a framework for fine-grained galaxy morphology classification. It combines multi-scale visual features, rotation-aware feature adaptation, and an optional structural-parameter prediction branch.
+DBMR-GalaxyNet is a framework for fine-grained galaxy morphology classification.
 
 ## Training
 
