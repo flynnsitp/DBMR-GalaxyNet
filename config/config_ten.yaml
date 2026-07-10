@@ -1,0 +1,170 @@
+OUTPUT:
+  DIR: "/home/flynn/work/run_logs/galaxy/gzd5_cls_ten_review/dbmr"
+
+CUDNN:
+  DETERMINISTIC: true
+  BENCHMARK: false
+
+DATASET:
+  ROOT: "/home/flynn/work/datasets/astro/datasets/gzd5_cls_ten_review"
+  NAME: "GZ2"
+  NUM_CLASSES: 10
+  CLASSES:
+    [
+      "barred_spiral",
+      "cigar_shaped_smooth",
+      "disturbed",
+      "edge_on_no_bulge",
+      "edge_on_with_bulge",
+      "in_between_round_smooth",
+      "merging",
+      "round_smooth",
+      "unbarred_loose_spiral",
+      "unbarred_tight_spiral",
+    ]
+  EXTRA_SAMPLE: false
+  EXTRA_SAMPLE_TARGETS: [["cigar_shaped_smooth", 0.1]]
+  STYLE_AUG:
+    ENABLED: true
+    PROB: 0.1
+    DIR: ""
+  STRUCTURAL_BRANCH:
+    JSON_PATH: "/home/flynn/work/datasets/astro/datasets/gzd5_cls_ten_review/structural.json"
+    TARGET_NAMES: []
+    INCLUDE_AUXILIARY: false
+    NORMALIZATION: "zscore" # Options: "none" | "zscore"
+
+AUGMENT:
+  INPUT_SIZE: 224
+  MEAN: [0.485, 0.456, 0.406]
+  STD: [0.229, 0.224, 0.225]
+  RESIZE_INTERPOLATION: "bilinear" # Options: "bicubic" | "bilinear" | "nearest"
+  TRAIN:
+    AUG_PROB: 0.4
+    AUG_MAX_OPS: 7
+    ENABLE_RANDOM_ROTATION: true
+    RANDOM_ROTATION: 180
+    RANDOM_ROTATION_PROB: null
+
+    ENABLE_HFLIP: true
+    HFLIP: true
+    HFLIP_PROB: null
+
+    ENABLE_VFLIP: true
+    VFLIP: true
+    VFLIP_PROB: null
+
+    ENABLE_COLOR_JITTER: true
+    COLOR_JITTER_BRIGHTNESS: 0.1
+    COLOR_JITTER_CONTRAST: 0.1
+    COLOR_JITTER_PROB: null
+
+    ENABLE_GAUSSIAN_BLUR: true
+    GAUSSIAN_BLUR_KERNEL: 3
+    GAUSSIAN_BLUR_SIGMA: [0.1, 0.5]
+    GAUSSIAN_BLUR_PROB: null
+
+    ENABLE_GAUSSIAN_NOISE: true
+    GAUSSIAN_NOISE_STD: 0.5
+    GAUSSIAN_NOISE_MEAN: 0.0
+    GAUSSIAN_NOISE_CLAMP: true
+    GAUSSIAN_NOISE_PROB: null
+  TEST:
+    CENTER_CROP: false
+    CENTER_CROP_RATIO: 0.9
+
+MODEL:
+  NAME: "ConvNeXt"
+  # Options: "convnext_tiny" | "convnext_small" | "convnext_base" | "swin_tiny" | "swin_small" | "swin_base" | "cvt-13" | "cvt-21"
+  BACKBONE: "convnext_tiny"
+  PRETRAINED: true
+  FREEZE_BACKBONE: false
+  # Options: "" | "DEFAULT" | "IMAGENET22K_1K" | "IMAGENET22K" | local .pth/.pt path | checkpoint URL
+  WEIGHTS: "IMAGENET22K_1K"
+  OUT_STAGE: 3 # Options: ConvNeXt/CvT 0-3 | Swin 3
+  NORM: "gn" # Options: "ln" | "gn" | "bn" | "none"
+  NORM_GROUPS: 32
+  ACTIVATION: "silu" # Options: "gelu" | "gelu_tanh" | "silu" | "swish" | "relu" | "relu6" | "leaky_relu" | "elu" | "selu" | "mish" | "hardswish" | "tanh" | "sigmoid" | "softplus" | "prelu" | "none"
+  APPLY_NORM_ACT_TO:
+    FPN: true
+    ROTATION: true
+    VISUAL_BRANCH: true
+    STRUCTURAL_BRANCH: true
+    HEAD: true
+    BACKBONE: false
+  FPN:
+    OUT_CHANNELS: 256
+    OUT_FEATURES: ["P2", "P3", "P4"] # Options: non-empty ordered subset of "P2", "P3", "P4"
+    UPSAMPLE_MODE: "bilinear" # Options: "nearest" | "bilinear"
+    MLP_DIMS: [256, 128]
+    DROPOUT: [0.2, 0.2]
+    NORM: "" # Options: "" (inherit) | "ln" | "gn" | "bn" | "none"
+    NORM_GROUPS: 0
+    ACTIVATION: "" # Options: "" (inherit) | MODEL.ACTIVATION options
+  VISUAL_BRANCH:
+    NORM: "" # Options: "" (inherit) | "ln" | "gn" | "bn" | "none"
+    NORM_GROUPS: 0
+    ACTIVATION: "" # Options: "" (inherit) | MODEL.ACTIVATION options
+  ROTATION:
+    IMPLEMENTATION: "escnn" # Options: "escnn" | "manual"
+    GROUP: "dihedral" # Options: "cyclic" | "dihedral"; applies only to "escnn"
+    NUM_ANGLES: 4
+    OUT_CHANNELS: 256
+    KERNEL_SIZE: 3
+    OUT_FEATURES: ["C2", "C3", "C4"] # Options: subset of "C2", "C3", "C4"; legacy "P2", "P3", "P4"
+    NORM: "" # Options: "" (inherit) | "ln" | "gn" | "bn" | "none"
+    NORM_GROUPS: 0
+    ACTIVATION: "" # Options: "" (inherit) | MODEL.ACTIVATION options
+  STRUCTURAL_BRANCH:
+    OUT_FEATURES: ["P3"] # Options: subset of MODEL.FPN.OUT_FEATURES
+    PREDICTOR_DIMS: [256, 128]
+    DROPOUT: [0.2, 0.2]
+    NORM: "" # Options: "" (inherit) | "ln" | "gn" | "bn" | "none"
+    NORM_GROUPS: 0
+    ACTIVATION: "" # Options: "" (inherit) | MODEL.ACTIVATION options
+  HEAD:
+    MLP_DIMS: [256, 128, 32]
+    DROPOUT: [0.2, 0.2]
+    NORM: "" # Options: "" (inherit) | "ln" | "gn" | "bn" | "none"
+    NORM_GROUPS: 0
+    ACTIVATION: "" # Options: "" (inherit) | MODEL.ACTIVATION options
+
+  LOSS:
+    TYPE: "ce" # Options: "ce" | "sce" | "gce"
+    STRUCTURAL_TYPE: "smooth_l1" # Options: "smooth_l1" | "mse"
+    STRUCTURAL_WEIGHT: 1.0
+    STRUCTURAL_BETA: 0.05
+    STRUCTURAL_WARMUP_EPOCHS: 10
+    SCE_ALPHA: 0.1
+    SCE_BETA: 1.0
+    SCE_EPS: 1.0e-04
+    GCE_Q: 0.7
+
+TRAIN:
+  BATCH_SIZE: 16
+  EPOCHS: 100
+  LR: 1e-4
+  INIT_LR: 1.0e-6
+  LR_SCHEDULER: "cosine" # Options: "step" | "cosine"
+  LR_MILESTONES: [40, 70]
+  LR_GAMMA: 0.3
+  WARMUP_EPOCHS: 1
+  MIN_LR: 1.0e-6
+  WEIGHT_DECAY: 0.05
+  NUM_WORKERS: 16
+  PIN_MEMORY: true
+  DROP_LAST: false
+  SEED: 2026
+
+TEST:
+  BATCH_SIZE: 1
+  NUM_WORKERS: 4
+  PIN_MEMORY: true
+  TTA:
+    ENABLED: true
+    MODE: "d4" # Options: "d1" | "d2" | "d4" | "d8" | "d16"
+  FEATURE_EXPORT:
+    ENABLED: true
+    FPN_FILENAME: "features_visual.jsonl"
+    STRUCTURAL_FILENAME: "features_structural.jsonl"
+    FUSED_FILENAME: "features_fused.jsonl"
